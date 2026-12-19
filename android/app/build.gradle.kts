@@ -42,13 +42,14 @@ android {
         // This keeps 32-bit (armeabi-v7a) and x86_64 .so files — the bulk
         // of FFmpeg — out of the APK, so it stays as small as possible.
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters.clear(); abiFilters.add("arm64-v8a")
         }
     }
 
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
         }
     }
 
