@@ -112,13 +112,13 @@ jobs:
           set -o pipefail
           flutter build apk --release \
             --target-platform android-arm64 \
-            --split-per-abi 2>&1 | tee -a build.log
+            2>&1 | tee -a build.log
 
       - name: Collect APK and verify 64-bit only
         run: |
           set -euo pipefail
           mkdir -p dist
-          SRC="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          SRC="build/app/outputs/flutter-apk/app-release.apk"
           test -f "$SRC"
           DEST="dist/alaa-studio-pro-v${{ steps.version.outputs.version }}-arm64-v8a.apk"
           cp "$SRC" "$DEST"
