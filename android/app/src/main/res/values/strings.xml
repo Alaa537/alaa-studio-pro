@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_scan_short">ماسح مستندات</string>
+    <string name="shortcut_scan_long">مسح مستند وتحويله إلى PDF</string>
+    <string name="shortcut_compress_short">ضغط فيديو</string>
+    <string name="shortcut_compress_long">ضغط فيديو وتقليل حجمه</string>
+    <string name="shortcut_open_pdf_short">فتح PDF</string>
+    <string name="shortcut_open_pdf_long">فتح ملف PDF وقراءته</string>
+    <string name="shortcut_play_short">تشغيل فيديو</string>
+    <string name="shortcut_play_long">تشغيل فيديو في المشغّل الاحترافي</string>
+</resources>

@@ -22,8 +22,8 @@
         android:shortcutId="scan_document"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="ماسح مستندات"
-        android:shortcutLongLabel="مسح مستند وتحويله إلى PDF">
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
         <intent
             android:action="com.alaadev.studiopro.action.SHORTCUT"
             android:targetPackage="com.alaadev.studiopro"
@@ -41,8 +41,8 @@
         android:shortcutId="compress_video"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="ضغط فيديو"
-        android:shortcutLongLabel="ضغط فيديو وتقليل حجمه">
+        android:shortcutShortLabel="@string/shortcut_compress_short"
+        android:shortcutLongLabel="@string/shortcut_compress_long">
         <intent
             android:action="com.alaadev.studiopro.action.SHORTCUT"
             android:targetPackage="com.alaadev.studiopro"
@@ -60,8 +60,8 @@
         android:shortcutId="open_pdf"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="فتح PDF"
-        android:shortcutLongLabel="فتح ملف PDF وقراءته">
+        android:shortcutShortLabel="@string/shortcut_open_pdf_short"
+        android:shortcutLongLabel="@string/shortcut_open_pdf_long">
         <intent
             android:action="com.alaadev.studiopro.action.SHORTCUT"
             android:targetPackage="com.alaadev.studiopro"
@@ -79,8 +79,8 @@
         android:shortcutId="play_video"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="تشغيل فيديو"
-        android:shortcutLongLabel="تشغيل فيديو في المشغّل الاحترافي">
+        android:shortcutShortLabel="@string/shortcut_play_short"
+        android:shortcutLongLabel="@string/shortcut_play_long">
         <intent
             android:action="com.alaadev.studiopro.action.SHORTCUT"
             android:targetPackage="com.alaadev.studiopro"
