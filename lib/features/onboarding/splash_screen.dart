@@ -106,9 +106,11 @@ class _SplashScreenState extends State<SplashScreen>
                   left: -90,
                   child: _glow(colors.last, 380, 0.3 * fill),
                 ),
-                SafeArea(
-                  child: Column(
-                    children: [
+                Positioned.fill(
+                  child: SafeArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
                       const Spacer(flex: 3),
                       Transform.scale(
                         scale: 0.92 + 0.08 * fill,
@@ -187,8 +189,9 @@ class _SplashScreenState extends State<SplashScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(height: 34),
-                    ],
+                        const SizedBox(height: 34),
+                      ],
+                    ),
                   ),
                 ),
               ],
