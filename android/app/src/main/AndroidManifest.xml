@@ -7,6 +7,18 @@
     <uses-permission android:name="android.permission.INTERNET"
         tools:node="remove" />
 
+    <!-- v4 stage 5: background processing jobs. The foreground service
+         keeps long FFmpeg/PDF/image jobs alive with a progress
+         notification; still fully offline (no INTERNET, see above). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Predictive Back (Android 13+): enableOnBackInvokedCallback opts
+         in so the system back gesture animates with Flutter's PopScope
+         instead of the legacy onBackPressed path. Ignored on older
+         versions. -->
     <application
         android:label="Alaa Studio Pro"
         android:name="${applicationName}"
@@ -14,11 +26,21 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="true"
         android:supportsRtl="true"
-        android:requestLegacyExternalStorage="false">
+        android:requestLegacyExternalStorage="false"
+        android:enableOnBackInvokedCallback="true">
+        <!-- Edge-to-edge: Android 15 (targetSdk 35+) enforces it; we do
+             NOT set windowOptOutEdgeToEdgeEnforcement. Transparent bars
+             come from SystemChrome (theme.dart systemUiOverlayStyleFor)
+             and content padding from SafeArea in the shell. -->
+        <!-- configChanges must cover orientation/screenSize/
+             smallestScreenSize/screenLayout so entering/leaving PiP
+             (and rotation) does NOT recreate the activity. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -28,6 +50,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Static launcher shortcuts (long-press the app icon):
+                 scan / compress video / open PDF / play video.
+                 Extras contract: see res/xml/shortcuts.xml and
+                 lib/features/bigapp/shortcut_target.dart. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -51,6 +80,15 @@
                 <data android:mimeType="video/*"/>
             </intent-filter>
         </activity>
+
+        <!-- Background job progress/completion notifications.
+             stopWithTask=false so swiping the task away does not kill
+             processing; JobManager reconciles on next launch. -->
+        <service
+            android:name=".JobForegroundService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- uCrop activity used by image_cropper -->
         <activity

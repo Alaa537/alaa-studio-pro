@@ -14,6 +14,22 @@ extension StudioTabX on StudioTab {
   };
 }
 
+/// Media family a tool belongs to (Tools screen categories). [other] means
+/// "not set explicitly" — see [ToolDefX.resolvedCategory], which derives the
+/// real family from the tool id prefix / tab so existing entries need no
+/// per-tool edits.
+enum ToolCategory { pdf, video, audio, image, other }
+
+extension ToolCategoryX on ToolCategory {
+  String get label => switch (this) {
+    ToolCategory.pdf => 'PDF',
+    ToolCategory.video => 'فيديو',
+    ToolCategory.audio => 'صوت',
+    ToolCategory.image => 'صور',
+    ToolCategory.other => 'أخرى',
+  };
+}
+
 /// One editable tool inside a studio. The catalog is the single source of
 /// truth used by Home, global search, favorites and the AI assistant.
 class ToolDef {
@@ -25,6 +41,9 @@ class ToolDef {
     required this.icon,
     required this.keywords,
     required this.help,
+    this.category = ToolCategory.other,
+    this.popular = false,
+    this.tags = const [],
   });
 
   final String id;
@@ -38,6 +57,16 @@ class ToolDef {
 
   /// One short explanation shown on long-press and by the assistant.
   final String help;
+
+  /// Explicit media family; [ToolCategory.other] = derive it (default, so
+  /// all 81 existing entries keep working untouched).
+  final ToolCategory category;
+
+  /// Explicit «الأشهر» flag; [kPopularToolIds] also counts (see isPopular).
+  final bool popular;
+
+  /// Extra filter/search tags beyond [keywords] (see effectiveTags).
+  final List<String> tags;
 }
 
 const List<ToolDef> kTools = [
@@ -861,6 +890,97 @@ const List<ToolDef> kTools = [
     keywords: ['مراية', 'انعكاس', 'كليدوسكوب', 'تماثل', 'mirror'],
     help: 'اعكس نص الصورة على النص التاني لعمل تأثير متماثل فني.',
   ),
+  ToolDef(
+    id: 'scan_document',
+    tab: StudioTab.pdf,
+    title: 'ماسح المستندات',
+    subtitle: 'صوّر الورق وحوّله PDF نضيف',
+    icon: Icons.document_scanner_rounded,
+    keywords: ['مسح', 'ماسح', 'سكانر', 'تصوير مستند', 'ورق', 'scan', 'scanner'],
+    help:
+        'صوّر صفحة بعد صفحة أو اختر صورًا، اقتصص وحسّن كل صفحة '
+        '(مستند/رمادي/أبيض وأسود)، رتّبها واحفظها PDF. المسودة '
+        'تتحفظ تلقائيًا وتقدر تكملها بعدين.',
+    category: ToolCategory.pdf,
+    popular: true,
+    tags: ['جديد', 'مسح', 'كاميرا'],
+  ),
+  ToolDef(
+    id: 'pdf_redact_auto',
+    tab: StudioTab.pdf,
+    title: 'تغطية تلقائية للبيانات الحساسة',
+    subtitle: 'يلاقي الإيميلات والأرقام ويخفيها فعليًا',
+    icon: Icons.visibility_off_rounded,
+    keywords: [
+      'تغطية تلقائية',
+      'إخفاء',
+      'بيانات حساسة',
+      'رقم قومي',
+      'هاتف',
+      'بريد',
+      'خصوصية',
+      'redact',
+    ],
+    help:
+        'يبحث في نص الملف عن بريد إلكتروني وأرقام هاتف وأرقام '
+        'طويلة وكلمات تختارها، يعرض أماكنها للتأكيد، ثم يزيل '
+        'النص فعليًا من الصفحات المتأثرة — مش مجرد مربع فوقه.',
+    category: ToolCategory.pdf,
+    tags: ['جديد', 'خصوصية', 'ذكي'],
+  ),
+  ToolDef(
+    id: 'pdf_blank_pages',
+    tab: StudioTab.pdf,
+    title: 'كشف وحذف الصفحات الفاضية',
+    subtitle: 'ينضّف الملف من الصفحات البيضاء',
+    icon: Icons.cleaning_services_rounded,
+    keywords: ['صفحات فاضية', 'فارغة', 'بيضاء', 'حذف فاضي', 'تنظيف', 'blank'],
+    help:
+        'يفحص كل صفحة ويحسب نسبة المحتوى فيها، يعرض المصغرات '
+        'للتأكيد، ويحذف الصفحات الفاضية اللي تختارها.',
+    category: ToolCategory.pdf,
+    tags: ['جديد', 'ذكي'],
+  ),
+  ToolDef(
+    id: 'pdf_split_smart',
+    tab: StudioTab.pdf,
+    title: 'تقسيم ذكي',
+    subtitle: 'بالحجم الأقصى أو عند الصفحات الفاضية',
+    icon: Icons.call_split_rounded,
+    keywords: ['تقسيم ذكي', 'حجم', 'ميجا', 'أجزاء', 'فاصل', 'split'],
+    help:
+        'يقسم الملف لأجزاء كل جزء لا يتجاوز حجمًا تختاره '
+        '(مناسب للإرسال)، أو يقسم عند كل صفحة فاضية كفاصل بين '
+        'المستندات الممسوحة معًا.',
+    category: ToolCategory.pdf,
+    tags: ['جديد', 'ذكي'],
+  ),
+  ToolDef(
+    id: 'pdf_form_fill',
+    tab: StudioTab.pdf,
+    title: 'تعبئة نموذج PDF',
+    subtitle: 'املأ الاستمارات القابلة للتعبئة',
+    icon: Icons.assignment_rounded,
+    keywords: ['نموذج', 'استمارة', 'تعبئة', 'حقول', 'طلب', 'form', 'acroform'],
+    help:
+        'يقرأ حقول النموذج القابل للتعبئة (نص، اختيار، قائمة) '
+        'وتملأها من التطبيق، مع خيار تسطيح الحقول بعد التعبئة.',
+    category: ToolCategory.pdf,
+    tags: ['جديد', 'نماذج'],
+  ),
+  ToolDef(
+    id: 'pdf_crop_pages',
+    tab: StudioTab.pdf,
+    title: 'اقتصاص الصفحات وتغيير مقاسها',
+    subtitle: 'قص الحواف بالمقابض أو حوّل A4/Letter',
+    icon: Icons.crop_rounded,
+    keywords: ['اقتصاص صفحات', 'قص حواف', 'مقاس', 'a4', 'letter', 'crop'],
+    help:
+        'اقتصص كل الصفحات بنفس المقابض على المعاينة لإزالة '
+        'الحواف الزائدة، واختياريًا وحّد المقاس على A4 أو Letter.',
+    category: ToolCategory.pdf,
+    tags: ['جديد', 'ذكي'],
+  ),
 ];
 
 ToolDef? toolById(String id) {
@@ -875,6 +995,12 @@ List<ToolDef> toolsOf(StudioTab tab) =>
 
 /// Tools added in v3.0.0 — shown with a «جديد» badge.
 const Set<String> kNewToolIds = {
+  'scan_document',
+  'pdf_redact_auto',
+  'pdf_blank_pages',
+  'pdf_split_smart',
+  'pdf_form_fill',
+  'pdf_crop_pages',
   'pdf_clean',
   'pdf_split_chunks',
   'pdf_odd_even',
@@ -899,8 +1025,50 @@ const Set<String> kNewToolIds = {
   'img_mirror',
 };
 
+/// Curated «الأشهر» tools (badge + sorting hint on the Tools screen).
+const Set<String> kPopularToolIds = {
+  'pdf_view',
+  'pdf_merge',
+  'pdf_compress',
+  'pdf_images_to_pdf',
+  'vid_compress',
+  'vid_trim',
+  'vid_extract_audio',
+  'vid_gif',
+  'aud_convert',
+  'img_filters',
+  'img_crop',
+  'img_resize',
+};
+
+/// All tools of one media family, in catalog order.
+List<ToolDef> toolsOfCategory(ToolCategory category) =>
+    kTools.where((t) => t.resolvedCategory == category).toList();
+
 extension ToolDefX on ToolDef {
   bool get isNew => kNewToolIds.contains(id);
+
+  bool get isPopular => popular || kPopularToolIds.contains(id);
+
+  /// The tool's media family: the explicit [ToolDef.category] when set,
+  /// otherwise derived from the id prefix (aud_* is audio even though it
+  /// lives in the video tab), falling back to the tab.
+  ToolCategory get resolvedCategory {
+    if (category != ToolCategory.other) return category;
+    if (id.startsWith('aud_')) return ToolCategory.audio;
+    if (id.startsWith('vid_')) return ToolCategory.video;
+    if (id.startsWith('pdf_')) return ToolCategory.pdf;
+    if (id.startsWith('img_')) return ToolCategory.image;
+    return switch (tab) {
+      StudioTab.pdf => ToolCategory.pdf,
+      StudioTab.video => ToolCategory.video,
+      StudioTab.image => ToolCategory.image,
+      StudioTab.home || StudioTab.developer => ToolCategory.other,
+    };
+  }
+
+  /// Explicit [ToolDef.tags] plus search [ToolDef.keywords], de-duplicated.
+  List<String> get effectiveTags => {...tags, ...keywords}.toList();
 
   /// Short numbered steps shown in the help sheet.
   List<String> get steps => kToolSteps[id] ?? _genericSteps;
@@ -927,6 +1095,36 @@ extension ToolDefX on ToolDef {
 
 /// Per-tool steps (kept short on purpose — one line each).
 const Map<String, List<String>> kToolSteps = {
+  'scan_document': [
+    'صوّر صفحة بعد صفحة أو اختر صورًا من المعرض.',
+    'اقتصص وحسّن كل صفحة ورتّبها.',
+    'اضغط إنشاء PDF.',
+  ],
+  'pdf_redact_auto': [
+    'اختر ملف PDF والأنماط الحساسة.',
+    'راجع الأماكن المكتشفة على المعاينة.',
+    'اضغط تغطية لإزالة النص فعليًا.',
+  ],
+  'pdf_blank_pages': [
+    'اختر ملف PDF.',
+    'ظبط حساسية الفراغ وراجع المصغرات.',
+    'اضغط حذف الصفحات الفاضية.',
+  ],
+  'pdf_split_smart': [
+    'اختر ملف PDF وطريقة التقسيم.',
+    'حدد الحجم الأقصى أو الفواصل.',
+    'اضغط تقسيم.',
+  ],
+  'pdf_form_fill': [
+    'اختر نموذج PDF قابلًا للتعبئة.',
+    'املأ الحقول الظاهرة.',
+    'احفظ نسخة جديدة وفعّل التسطيح لو عايز.',
+  ],
+  'pdf_crop_pages': [
+    'اختر ملف PDF.',
+    'حرّك مقابض الاقتصاص على المعاينة.',
+    'اختر المقاس واضغط تطبيق.',
+  ],
   'pdf_view': [
     'اختر ملف PDF.',
     'اضغط «فتح وعرض الصفحات».',

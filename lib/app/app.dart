@@ -30,23 +30,24 @@ class _AlaaStudioAppState extends State<AlaaStudioApp> {
             final platformBrightness = View.of(context)
                 .platformDispatcher
                 .platformBrightness;
-            final brightness = switch (modeIndex) {
-              1 => Brightness.light,
-              2 => platformBrightness,
-              _ => Brightness.dark,
-            };
+            final mode = AppThemeModeX.fromIndex(modeIndex);
+            final brightness = mode.brightnessFor(platformBrightness);
             // The design system reads this before any widget builds.
-            AppColors.light = brightness == Brightness.light;
-            final themeMode = switch (modeIndex) {
-              1 => ThemeMode.light,
-              2 => ThemeMode.system,
-              _ => ThemeMode.dark,
+            AppColors.applyMode(mode, platformBrightness);
+            final themeMode = switch (mode) {
+              AppThemeMode.light => ThemeMode.light,
+              AppThemeMode.system => ThemeMode.system,
+              AppThemeMode.dark || AppThemeMode.amoled => ThemeMode.dark,
             };
             return MaterialApp(
               title: 'Alaa Studio Pro',
               debugShowCheckedModeBanner: false,
-              theme: buildAppTheme(accent, brightness: Brightness.light),
-              darkTheme: buildAppTheme(accent, brightness: Brightness.dark),
+              theme: buildAppThemeForMode(accent, mode, platformBrightness),
+              darkTheme: buildAppThemeForMode(
+                accent,
+                mode,
+                platformBrightness,
+              ),
               themeMode: themeMode,
               locale: const Locale('ar'),
               builder: (context, child) {
@@ -64,14 +65,30 @@ class _AlaaStudioAppState extends State<AlaaStudioApp> {
                         : Brightness.light,
                   ),
                 );
-                // Arabic-first, RTL everywhere.
-                return Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: child ?? const SizedBox.shrink(),
+                // Arabic-first, RTL everywhere. reduceMotion is exposed
+                // as MediaQuery.disableAnimations so the whole tree can
+                // calm its animations from one switch in Settings.
+                return ValueListenableBuilder<bool>(
+                  valueListenable: AppState.instance.reduceMotion,
+                  builder: (context, reduceMotion, _) {
+                    return MediaQuery(
+                      data: MediaQuery.of(
+                        context,
+                      ).copyWith(disableAnimations: reduceMotion),
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: child ?? const SizedBox.shrink(),
+                      ),
+                    );
+                  },
                 );
               },
               home: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 550),
+                duration: Duration(
+                  milliseconds: AppState.instance.reduceMotion.value
+                      ? 120
+                      : 550,
+                ),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
                 transitionBuilder: (child, animation) {
@@ -102,7 +119,7 @@ class _AlaaStudioAppState extends State<AlaaStudioApp> {
                   // Key includes brightness so every AppColors reader
                   // rebuilds when the user flips dark/light.
                   _Phase.main => AppShell(
-                    key: ValueKey('main-${brightness.name}'),
+                    key: ValueKey('main-${brightness.name}-${mode.name}'),
                   ),
                 },
               ),

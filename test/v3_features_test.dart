@@ -27,7 +27,7 @@ Uint8List solidPng(int w, int h, int r, int g, int b) {
 void main() {
   group('catalog v3', () {
     test('22 new tools flagged, all have steps and keywords', () {
-      expect(kNewToolIds.length, 22);
+      expect(kNewToolIds.length, 28);
       for (final id in kNewToolIds) {
         final tool = toolById(id);
         expect(tool, isNotNull, reason: id);

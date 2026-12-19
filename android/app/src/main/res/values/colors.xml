@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#171D33</color>
+    <!-- Adaptive-icon background: deep midnight, matching the splash
+         (#0B0E1A) and the studio-lens icon disc edge. -->
+    <color name="ic_launcher_background">#0B0E1A</color>
 </resources>

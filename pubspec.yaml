@@ -1,7 +1,7 @@
 name: alaa_studio_pro
 description: "Alaa Studio Pro — استوديو فخم ومتكامل لتعديل ملفات PDF والفيديو والصور، يعمل بالكامل بدون إنترنت."
 publish_to: 'none'
-version: 3.0.0+3
+version: 5.0.0+6
 
 environment:
   sdk: ^3.14.3

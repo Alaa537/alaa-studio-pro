@@ -31,10 +31,10 @@ Uint8List halfRedHalfBlue(int w, int h) {
 
 void main() {
   group('catalog integrity (v2)', () {
-    test('81 tools, unique ids, 29 PDF / 30 video / 22 image', () {
-      expect(kTools.length, 81);
-      expect(kTools.map((t) => t.id).toSet().length, 81);
-      expect(toolsOf(StudioTab.pdf).length, 29);
+    test('87 tools, unique ids, 35 PDF / 30 video / 22 image', () {
+      expect(kTools.length, 87);
+      expect(kTools.map((t) => t.id).toSet().length, 87);
+      expect(toolsOf(StudioTab.pdf).length, 35);
       expect(toolsOf(StudioTab.video).length, 30);
       expect(toolsOf(StudioTab.image).length, 22);
     });
@@ -49,7 +49,7 @@ void main() {
     });
 
     test('new tools flagged, all exist in catalog', () {
-      expect(kNewToolIds.length, 22);
+      expect(kNewToolIds.length, 28);
       for (final id in kNewToolIds) {
         expect(toolById(id), isNotNull, reason: id);
         expect(toolById(id)!.isNew, isTrue, reason: id);

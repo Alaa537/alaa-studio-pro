@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static launcher shortcuts for Alaa Studio Pro (long-press app icon).
+  Referenced from AndroidManifest.xml via android.app.shortcuts meta-data
+  on MainActivity. Works on Android 7.1+ (API 25); older launchers ignore it.
+
+  EXTRAS CONTRACT (must stay in sync with
+  lib/features/bigapp/shortcut_target.dart):
+    "alaa.shortcut.action"  : scan_document | compress_video |
+                              open_pdf | play_video
+    "alaa.shortcut.tool_id" : catalog tool id when the shortcut opens a
+                              tool directly (scan_document / vid_compress /
+                              pdf_view); empty for play_video, which is a
+                              pick-and-play action instead.
+  The intent action is app-private so handleIncomingIntent's VIEW/SEND
+  shared-file logic never mistakes a shortcut for a shared file.
+  Icons reuse the launcher icon (no extra drawable resources in v5 scope).
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="scan_document"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="ماسح مستندات"
+        android:shortcutLongLabel="مسح مستند وتحويله إلى PDF">
+        <intent
+            android:action="com.alaadev.studiopro.action.SHORTCUT"
+            android:targetPackage="com.alaadev.studiopro"
+            android:targetClass="com.alaadev.studiopro.MainActivity">
+            <extra
+                android:name="alaa.shortcut.action"
+                android:value="scan_document" />
+            <extra
+                android:name="alaa.shortcut.tool_id"
+                android:value="scan_document" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="compress_video"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="ضغط فيديو"
+        android:shortcutLongLabel="ضغط فيديو وتقليل حجمه">
+        <intent
+            android:action="com.alaadev.studiopro.action.SHORTCUT"
+            android:targetPackage="com.alaadev.studiopro"
+            android:targetClass="com.alaadev.studiopro.MainActivity">
+            <extra
+                android:name="alaa.shortcut.action"
+                android:value="compress_video" />
+            <extra
+                android:name="alaa.shortcut.tool_id"
+                android:value="vid_compress" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="open_pdf"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="فتح PDF"
+        android:shortcutLongLabel="فتح ملف PDF وقراءته">
+        <intent
+            android:action="com.alaadev.studiopro.action.SHORTCUT"
+            android:targetPackage="com.alaadev.studiopro"
+            android:targetClass="com.alaadev.studiopro.MainActivity">
+            <extra
+                android:name="alaa.shortcut.action"
+                android:value="open_pdf" />
+            <extra
+                android:name="alaa.shortcut.tool_id"
+                android:value="pdf_view" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="play_video"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="تشغيل فيديو"
+        android:shortcutLongLabel="تشغيل فيديو في المشغّل الاحترافي">
+        <intent
+            android:action="com.alaadev.studiopro.action.SHORTCUT"
+            android:targetPackage="com.alaadev.studiopro"
+            android:targetClass="com.alaadev.studiopro.MainActivity">
+            <extra
+                android:name="alaa.shortcut.action"
+                android:value="play_video" />
+            <extra
+                android:name="alaa.shortcut.tool_id"
+                android:value="" />
+        </intent>
+    </shortcut>
+
+</shortcuts>

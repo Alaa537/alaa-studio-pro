@@ -14,6 +14,8 @@ class OutputRecord {
     required this.kind, // pdf | video | image | audio | text
     required this.sizeBytes,
     required this.createdAtMs,
+    this.toolId,
+    this.inputBytes,
   });
 
   final String path;
@@ -22,12 +24,19 @@ class OutputRecord {
   final int sizeBytes;
   final int createdAtMs;
 
+  /// v5 statistics: producing tool + input size (optional, old records
+  /// simply lack them).
+  final String? toolId;
+  final int? inputBytes;
+
   Map<String, Object?> toJson() => {
     'path': path,
     'name': name,
     'kind': kind,
     'size': sizeBytes,
     'at': createdAtMs,
+    if (toolId != null) 'tool': toolId,
+    if (inputBytes != null) 'inputSize': inputBytes,
   };
 
   factory OutputRecord.fromJson(Map<String, dynamic> j) => OutputRecord(
@@ -36,6 +45,8 @@ class OutputRecord {
     kind: j['kind'] as String,
     sizeBytes: (j['size'] as num).toInt(),
     createdAtMs: (j['at'] as num).toInt(),
+    toolId: j['tool'] as String?,
+    inputBytes: (j['inputSize'] as num?)?.toInt(),
   );
 }
 
@@ -51,6 +62,14 @@ class AppState {
   /// 0 = dark (default identity), 1 = light, 2 = follow system.
   final ValueNotifier<int> themeModeIndex = ValueNotifier(0);
   final ValueNotifier<bool> haptics = ValueNotifier(true);
+
+  /// Calm the interface down: no decorative loops, instant transitions.
+  /// Combined with the system setting by `Motion.of(context)`.
+  final ValueNotifier<bool> reduceMotion = ValueNotifier(false);
+
+  /// Run long jobs in the background (foreground service + notification)
+  /// so the user can leave the tool screen while work continues.
+  final ValueNotifier<bool> backgroundJobs = ValueNotifier(true);
   final ValueNotifier<bool> onboardingDone = ValueNotifier(false);
   final ValueNotifier<List<OutputRecord>> outputs = ValueNotifier(const []);
   final ValueNotifier<Set<String>> favorites = ValueNotifier(const {});
@@ -59,9 +78,11 @@ class AppState {
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
     final p = _prefs!;
-    accentIndex.value = p.getInt('accent') ?? 0;
+    accentIndex.value = (p.getInt('accent') ?? 0).clamp(0, 5);
     themeModeIndex.value = p.getInt('themeMode') ?? 0;
     haptics.value = p.getBool('haptics') ?? true;
+    reduceMotion.value = p.getBool('reduceMotion') ?? false;
+    backgroundJobs.value = p.getBool('backgroundJobs') ?? true;
     onboardingDone.value = p.getBool('onboardingDone') ?? false;
     favorites.value = (p.getStringList('favorites') ?? const []).toSet();
     recentTools.value = p.getStringList('recentTools') ?? const [];
@@ -163,6 +184,16 @@ class AppState {
   Future<void> setHaptics(bool v) async {
     haptics.value = v;
     await _prefs?.setBool('haptics', v);
+  }
+
+  Future<void> setReduceMotion(bool v) async {
+    reduceMotion.value = v;
+    await _prefs?.setBool('reduceMotion', v);
+  }
+
+  Future<void> setBackgroundJobs(bool v) async {
+    backgroundJobs.value = v;
+    await _prefs?.setBool('backgroundJobs', v);
   }
 
   Future<void> setOnboardingDone(bool v) async {

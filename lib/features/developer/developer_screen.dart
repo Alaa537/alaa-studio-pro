@@ -7,8 +7,12 @@ import '../../core/file_service.dart';
 import '../../core/native_bridge.dart';
 import '../../core/widgets.dart';
 
+/// Developer card — one golden card only (v4). [embedded] drops the
+/// background/scroll wrapper so the shell's «المزيد» tab can stack it
+/// above Settings.
 class DeveloperScreen extends StatelessWidget {
-  const DeveloperScreen({super.key});
+  const DeveloperScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   Future<void> _openTelegram(BuildContext context) async {
     final ok = await NativeBridge.openExternal('https://t.me/AR_Bou');
@@ -23,225 +27,135 @@ class DeveloperScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _copyHandle(BuildContext context) async {
+    await Clipboard.setData(const ClipboardData(text: '@AR_Bou'));
+    if (context.mounted) showSnack(context, 'تم نسخ المعرف @AR_Bou 📋');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = studioGradient(StudioTab.developer);
+    final card = _card(context);
+    if (embedded) return card;
     return LuxuryBackground(
-      accent: colors,
+      accent: studioGradient(StudioTab.developer),
       child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 120),
-          children: [
-            FadeSlideIn(
-              index: 0,
-              child: GlassCard(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 30,
-                ),
-                child: Column(
-                  children: [
-                    const LogoMark(
-                      size: 104,
-                      colors: [Color(0xFFF5A623), Color(0xFFF5C86B)],
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      '𝑨𝒍𝒂𝒂 𝑫𝒆𝒗',
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(color: AppColors.gold),
-                      textDirection: TextDirection.ltr,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'مطور Alaa Studio Pro',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'استوديو متكامل لتعديل PDF والفيديو والصور،\nمصمم ليكون فخمًا وسهلًا ويعمل بدون إنترنت.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 22),
-                    PrimaryButton(
-                      label: 'تواصل على تليجرام @AR_Bou',
-                      icon: Icons.send_rounded,
-                      colors: colors,
-                      onPressed: () => _openTelegram(context),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await Clipboard.setData(
-                          const ClipboardData(text: '@AR_Bou'),
-                        );
-                        if (context.mounted) {
-                          showSnack(context, 'تم نسخ المعرف @AR_Bou 📋');
-                        }
-                      },
-                      icon: const Icon(Icons.copy_rounded),
-                      label: const Text('نسخ معرف تليجرام'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            FadeSlideIn(
-              index: 1,
-              child: GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'عن التطبيق',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 14),
-                    const _InfoRow(
-                      icon: Icons.apps_rounded,
-                      label: 'الاسم',
-                      value: 'Alaa Studio Pro',
-                    ),
-                    const _InfoRow(
-                      icon: Icons.tag_rounded,
-                      label: 'الإصدار',
-                      value: '3.0.0',
-                    ),
-                    const _InfoRow(
-                      icon: Icons.wifi_off_rounded,
-                      label: 'الإنترنت',
-                      value: 'يعمل 100% بدون إنترنت',
-                    ),
-                    const _InfoRow(
-                      icon: Icons.lock_rounded,
-                      label: 'الخصوصية',
-                      value: 'ملفاتك لا تخرج من جهازك أبدًا',
-                    ),
-                    const _InfoRow(
-                      icon: Icons.block_rounded,
-                      label: 'الإعلانات',
-                      value: 'بدون إعلانات نهائيًا',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            FadeSlideIn(
-              index: 2,
-              child: GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'إيه اللي يقدر يعمله؟',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 14),
-                    for (final tab in [
-                      StudioTab.pdf,
-                      StudioTab.video,
-                      StudioTab.image,
-                    ]) ...[
-                      Row(
-                        children: [
-                          GradientIcon(
-                            icon: studioIcon(tab),
-                            colors: studioGradient(tab),
-                            size: 42,
-                            iconSize: 22,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  studioTitle(tab),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                                Text(
-                                  toolsOf(tab).map((t) => t.title).join(' • '),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    Row(
-                      children: [
-                        const GradientIcon(
-                          icon: Icons.auto_awesome_rounded,
-                          colors: [Color(0xFF7C4DFF), Color(0xFF00D4FF)],
-                          size: 42,
-                          iconSize: 22,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'المساعد الذكي',
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Text(
-                                'فقاعة ذكية تفهمك بالعربي وتوصّلك لأي أداة — بدون إنترنت.',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            Text(
-              'صُنع بحب بواسطة 𝑨𝒍𝒂𝒂 𝑫𝒆𝒗 ✨',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
+          children: [FadeSlideIn(index: 0, child: card)],
         ),
       ),
     );
   }
-}
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
-      child: Row(
+  Widget _card(BuildContext context) {
+    final colors = studioGradient(StudioTab.developer);
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
+      child: Column(
         children: [
-          Icon(icon, color: AppColors.gold, size: 22),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 92,
-            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const LogoMark(
+            size: 104,
+            colors: [Color(0xFFF5A623), Color(0xFFF5C86B)],
           ),
-          Expanded(
-            child: Text(value, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 18),
+          Text(
+            '𝑨𝒍𝒂𝒂 𝑫𝒆𝒗',
+            style: Theme.of(
+              context,
+            ).textTheme.headlineMedium?.copyWith(color: AppColors.gold),
+            textDirection: TextDirection.ltr,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'مطور Alaa Studio Pro',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'استوديو متكامل فيه ${kTools.length} أداة لتعديل PDF والفيديو '
+            'والصور، مصمم ليكون فخمًا وسهلًا ويعمل بالكامل بدون إنترنت.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _badge(
+                context,
+                Icons.picture_as_pdf_rounded,
+                '${toolsOf(StudioTab.pdf).length} أداة PDF',
+                studioGradient(StudioTab.pdf),
+              ),
+              _badge(
+                context,
+                Icons.movie_rounded,
+                '${toolsOf(StudioTab.video).length} أداة فيديو وصوت',
+                studioGradient(StudioTab.video),
+              ),
+              _badge(
+                context,
+                Icons.photo_rounded,
+                '${toolsOf(StudioTab.image).length} أداة صور',
+                studioGradient(StudioTab.image),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          PrimaryButton(
+            label: 'تواصل على تليجرام @AR_Bou',
+            icon: Icons.send_rounded,
+            colors: colors,
+            onPressed: () => _openTelegram(context),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => _copyHandle(context),
+            icon: const Icon(Icons.copy_rounded),
+            label: const Text('نسخ معرف تليجرام'),
+          ),
+          const SizedBox(height: 22),
+          Divider(color: AppColors.stroke.withValues(alpha: 0.7)),
+          const SizedBox(height: 12),
+          Text(
+            'الإصدار 5.0.0',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(
+    BuildContext context,
+    IconData icon,
+    String label,
+    List<Color> colors,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            colors.first.withValues(alpha: 0.28),
+            colors.last.withValues(alpha: 0.16),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.first.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.text),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
           ),
         ],
       ),

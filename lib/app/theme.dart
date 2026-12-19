@@ -1,46 +1,15 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/catalog.dart';
+import 'tokens.dart';
 
-/// Luxurious dark design system: deep navy base, glassy cards and a
-/// per-studio accent gradient. One language everywhere so the app feels
-/// premium yet stays dead simple to use.
-class AppColors {
-  /// Set by the app root before building the tree (dark is the default
-  /// identity; light is a fully polished alternative).
-  static bool light = false;
+export 'tokens.dart';
 
-  static Color get bg =>
-      light ? const Color(0xFFF1F3FA) : const Color(0xFF0B0E1A);
-  static Color get bg2 =>
-      light ? const Color(0xFFE6EAF6) : const Color(0xFF12172B);
-  static Color get surface =>
-      light ? const Color(0xFFFFFFFF) : const Color(0xFF171D33);
-  static Color get card =>
-      light ? const Color(0xFFFFFFFF) : const Color(0xFF1B2240);
-  static Color get stroke =>
-      light ? const Color(0xFFD5DBEE) : const Color(0xFF2A3358);
-  static Color get text =>
-      light ? const Color(0xFF141A33) : const Color(0xFFF4F6FF);
-  static Color get muted =>
-      light ? const Color(0xFF5B6785) : const Color(0xFF9AA6CC);
-  static Color get gold =>
-      light ? const Color(0xFFB97F16) : const Color(0xFFF5C86B);
-}
-
-/// Accent themes the user can pick in Settings.
-class AccentTheme {
-  const AccentTheme(this.name, this.colors);
-  final String name;
-  final List<Color> colors;
-}
-
-const List<AccentTheme> kAccentThemes = [
-  AccentTheme('بنفسجي ملكي', [Color(0xFF7C4DFF), Color(0xFF00D4FF)]),
-  AccentTheme('ذهبي فخم', [Color(0xFFF5A623), Color(0xFFF5C86B)]),
-  AccentTheme('زمردي', [Color(0xFF00B894), Color(0xFF00D4FF)]),
-  AccentTheme('وردي ليلي', [Color(0xFFFF4D8D), Color(0xFF7C4DFF)]),
-];
+/// Luxurious design system: deep OLED navy base, real glass cards and a
+/// per-studio accent gradient. Tokens live in `tokens.dart` and are
+/// re-exported here, so existing imports of this file keep working
+/// ([AppColors], [kAccentThemes], [AccentTheme], …).
 
 /// Per-studio gradient (PDF warm, Video violet, Image teal).
 List<Color> studioGradient(StudioTab tab) => switch (tab) {
@@ -67,58 +36,81 @@ String studioTitle(StudioTab tab) => switch (tab) {
   StudioTab.developer => 'المطور',
 };
 
+/// Builds the theme for a stored [accentIndex] (clamped via [accentAt], so
+/// v4 values 0–3 keep their meaning and v5 values 4–5 are the new accents).
+///
+/// Pass [amoled] (with dark [brightness]) for the true-black palette, or
+/// prefer [buildAppThemeForMode] which resolves mode + platform brightness.
 ThemeData buildAppTheme(
   int accentIndex, {
   Brightness brightness = Brightness.dark,
+  bool amoled = false,
 }) {
-  final accent = kAccentThemes[accentIndex.clamp(0, kAccentThemes.length - 1)];
+  final accent = accentAt(accentIndex);
+  // Palette follows the requested brightness (not the global AppColors
+  // flag) so the inactive theme is also built with correct colors.
+  final palette = amoled && brightness == Brightness.dark
+      ? AppPalette.amoled
+      : AppPalette.ofBrightness(brightness);
+  final mode = palette.isAmoled
+      ? AppThemeMode.amoled
+      : brightness == Brightness.light
+      ? AppThemeMode.light
+      : AppThemeMode.dark;
   final scheme = brightness == Brightness.dark
       ? ColorScheme.dark(
           primary: accent.colors.first,
           secondary: accent.colors.last,
-          surface: AppColors.surface,
-          onSurface: AppColors.text,
-          error: const Color(0xFFFF6B6B),
+          surface: palette.surface,
+          onSurface: palette.text,
+          error: palette.error,
         )
       : ColorScheme.light(
           primary: accent.colors.first,
           secondary: accent.colors.last,
-          surface: AppColors.surface,
-          onSurface: AppColors.text,
-          error: const Color(0xFFD32F2F),
+          surface: palette.surface,
+          onSurface: palette.text,
+          error: palette.error,
         );
   const font = 'Tajawal';
+  const fallback = ['Noto Color Emoji', 'Noto Sans Math', 'sans-serif'];
   TextStyle ts(double size, FontWeight w, [Color? c]) => TextStyle(
     fontFamily: font,
-    fontFamilyFallback: const [
-      'Noto Color Emoji',
-      'Noto Sans Math',
-      'sans-serif',
-    ],
+    fontFamilyFallback: fallback,
     fontSize: size,
     fontWeight: w,
-    color: c ?? AppColors.text,
+    color: c ?? palette.text,
     height: 1.35,
+  );
+  final controlShape = RoundedRectangleBorder(
+    borderRadius: AppRadius.controlAll,
   );
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.bg,
+    scaffoldBackgroundColor: palette.bg,
     fontFamily: font,
+    extensions: [
+      StudioTheme(palette: palette, accentColors: accent.colors, mode: mode),
+    ],
+    // Material ripple everywhere, tinted with the accent (v5 polish).
+    splashFactory: InkRipple.splashFactory,
+    splashColor: accent.colors.first.withValues(alpha: 0.18),
+    highlightColor: accent.colors.first.withValues(alpha: 0.08),
     textTheme: TextTheme(
-      displaySmall: ts(34, FontWeight.w800),
-      headlineMedium: ts(26, FontWeight.w800),
+      displaySmall: ts(AppType.display, FontWeight.w800),
+      headlineMedium: ts(AppType.headline, FontWeight.w800),
       headlineSmall: ts(22, FontWeight.w800),
-      titleLarge: ts(20, FontWeight.w700),
-      titleMedium: ts(17, FontWeight.w700),
-      titleSmall: ts(15, FontWeight.w700),
-      bodyLarge: ts(16, FontWeight.w500),
-      bodyMedium: ts(14.5, FontWeight.w500),
-      bodySmall: ts(13, FontWeight.w500, AppColors.muted),
-      labelLarge: ts(15, FontWeight.w700),
-      labelMedium: ts(13, FontWeight.w700),
-      labelSmall: ts(11.5, FontWeight.w700, AppColors.muted),
+      titleLarge: ts(AppType.titleLarge, FontWeight.w700),
+      titleMedium: ts(AppType.titleMedium, FontWeight.w700),
+      titleSmall: ts(AppType.titleSmall, FontWeight.w700),
+      bodyLarge: ts(AppType.bodyLarge, FontWeight.w500),
+      bodyMedium: ts(AppType.bodyMedium, FontWeight.w500),
+      bodySmall: ts(AppType.bodySmall, FontWeight.w500, palette.muted),
+      labelLarge: ts(AppType.labelLarge, FontWeight.w700),
+      labelMedium: ts(AppType.labelMedium, FontWeight.w700),
+      labelSmall: ts(AppType.labelSmall, FontWeight.w700, palette.muted),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -126,79 +118,187 @@ ThemeData buildAppTheme(
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontFamily: font,
-        fontFamilyFallback: const [
-          'Noto Color Emoji',
-          'Noto Sans Math',
-          'sans-serif',
-        ],
+        fontFamilyFallback: fallback,
         fontSize: 21,
         fontWeight: FontWeight.w800,
-        color: AppColors.text,
+        color: palette.text,
       ),
-      iconTheme: IconThemeData(color: AppColors.text),
+      iconTheme: IconThemeData(color: palette.text),
     ),
+    iconTheme: IconThemeData(color: palette.text),
     cardTheme: CardThemeData(
-      color: AppColors.card,
+      color: palette.card,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: AppColors.stroke),
+        borderRadius: AppRadius.cardAll,
+        side: BorderSide(color: palette.stroke),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.surface,
-      hintStyle: ts(14.5, FontWeight.w500, AppColors.muted),
-      labelStyle: ts(14.5, FontWeight.w600, AppColors.muted),
+      fillColor: palette.surface,
+      hintStyle: ts(14.5, FontWeight.w500, palette.muted),
+      labelStyle: ts(14.5, FontWeight.w600, palette.muted),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppColors.stroke),
+        borderRadius: AppRadius.controlAll,
+        borderSide: BorderSide(color: palette.stroke),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppColors.stroke),
+        borderRadius: AppRadius.controlAll,
+        borderSide: BorderSide(color: palette.stroke),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.controlAll,
         borderSide: BorderSide(color: accent.colors.first, width: 1.6),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: 14,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: accent.colors.first,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(0, 52),
+        shape: controlShape,
+        textStyle: ts(AppType.labelLarge, FontWeight.w800, Colors.white),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: palette.text,
+        minimumSize: const Size(0, 52),
+        shape: controlShape,
+        side: BorderSide(color: palette.stroke),
+        textStyle: ts(AppType.labelLarge, FontWeight.w700),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: accent.colors.last,
+        shape: controlShape,
+        textStyle: ts(AppType.labelLarge, FontWeight.w700),
+      ),
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: accent.colors.first,
       thumbColor: accent.colors.last,
-      inactiveTrackColor: AppColors.stroke,
+      inactiveTrackColor: palette.stroke,
       overlayColor: accent.colors.first.withValues(alpha: 0.18),
       trackHeight: 5,
     ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? Colors.white : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? accent.colors.first
+            : palette.stroke,
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? accent.colors.first : null,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: palette.surface,
       selectedColor: accent.colors.first.withValues(alpha: 0.28),
-      side: BorderSide(color: AppColors.stroke),
+      side: BorderSide(color: palette.stroke),
       labelStyle: ts(13.5, FontWeight.w700),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
+    listTileTheme: ListTileThemeData(
+      iconColor: palette.muted,
+      textColor: palette.text,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.controlAll),
+    ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.card,
+      backgroundColor: palette.card,
       contentTextStyle: ts(14.5, FontWeight.w600),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.controlAll),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: AppColors.bg2,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      backgroundColor: palette.bg2,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.bg2,
+      backgroundColor: palette.bg2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       titleTextStyle: ts(19, FontWeight.w800),
       contentTextStyle: ts(15, FontWeight.w500),
     ),
-    dividerTheme: DividerThemeData(color: AppColors.stroke, space: 1),
+    dividerTheme: DividerThemeData(color: palette.stroke, space: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: accent.colors.last,
+      linearTrackColor: palette.stroke.withValues(alpha: 0.55),
+      circularTrackColor: palette.stroke.withValues(alpha: 0.55),
     ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: accent.colors.first,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: palette.bg2,
+      indicatorColor: accent.colors.first.withValues(alpha: 0.22),
+      labelTextStyle: WidgetStatePropertyAll(
+        ts(12, FontWeight.w700, palette.muted),
+      ),
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.stroke),
+      ),
+      textStyle: ts(12.5, FontWeight.w600),
+    ),
+  );
+}
+
+/// Theme for an [AppThemeMode] (dark / light / system / AMOLED).
+///
+/// Coordinator wiring in `app.dart`: resolve
+/// `final mode = AppThemeModeX.fromIndex(modeIndex);`
+/// `AppColors.applyMode(mode, platformBrightness);` then
+/// `theme: buildAppThemeForMode(accent, mode, platformBrightness)` and the
+/// same for `darkTheme`, with `themeMode: ThemeMode.dark` when
+/// `mode.isAmoled` (AMOLED must not fall back to the light theme).
+ThemeData buildAppThemeForMode(
+  int accentIndex,
+  AppThemeMode mode,
+  Brightness platformBrightness,
+) {
+  return buildAppTheme(
+    accentIndex,
+    brightness: mode.brightnessFor(platformBrightness),
+    amoled: mode.isAmoled,
+  );
+}
+
+/// Edge-to-edge system bars (Android 15 enforces edge-to-edge for
+/// targetSdk 35+; there is no opt-in flag, only an opt-out we deliberately
+/// do NOT set). Bars are fully transparent so the aurora/AMOLED background
+/// flows under them; icon brightness follows the palette. The shell must
+/// still pad content with SafeArea / MediaQuery.viewPadding — see the
+/// bigapp adaptive helpers. Use in `app.dart` builder and `main.dart`
+/// instead of the hand-built overlay style.
+SystemUiOverlayStyle systemUiOverlayStyleFor(AppPalette palette) {
+  final icons = palette.isLight ? Brightness.dark : Brightness.light;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: icons,
+    statusBarBrightness: palette.isLight ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+    systemStatusBarContrastEnforced: false,
+    systemNavigationBarContrastEnforced: false,
   );
 }
