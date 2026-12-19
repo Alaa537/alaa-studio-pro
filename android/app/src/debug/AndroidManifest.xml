@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Intentionally no INTERNET permission, even in debug builds:
+         Alaa Studio Pro is fully offline. If you need hot reload /
+         breakpoints during local development, temporarily add the
+         INTERNET uses-permission here (debug only, never release). -->
+</manifest>

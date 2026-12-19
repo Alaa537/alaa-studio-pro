@@ -1,0 +1,202 @@
+name: Build Alaa Studio Pro APK (arm64)
+
+# Builds a release APK for 64-bit ARM devices only (arm64-v8a) —
+# the architecture of virtually every Android phone sold since 2019.
+# Runs automatically on every push to main, on version tags (v*),
+# and manually from the Actions tab (workflow_dispatch).
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze, test and build arm64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter 3.50.3 (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Read app version from pubspec
+        id: version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "App version: $VERSION"
+
+      - name: Fetch Arabic font (pinned + SHA-256 verified)
+        run: |
+          set -o pipefail
+          python3 tool/fetch_font.py 2>&1 | tee -a build.log
+
+      - name: Generate launcher icons
+        run: |
+          set -o pipefail
+          python3 tool/generate_icons.py 2>&1 | tee -a build.log
+
+      - name: Regenerate Gradle wrapper (jar is not committed)
+        run: |
+          set -o pipefail
+          FLUTTER_BIN="$(readlink -f "$(which flutter)")"
+          FLUTTER_ROOT="$(dirname "$(dirname "$FLUTTER_BIN")")"
+          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            (cd android && gradle wrapper --gradle-version 9.5.0) 2>&1 | tee -a build.log || \
+            curl -fsSL -o android/gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v9.5.0/gradle/wrapper/gradle-wrapper.jar
+          fi
+          test -f android/gradle/wrapper/gradle-wrapper.jar
+          chmod +x android/gradlew
+
+      - name: Set up release signing (optional, from secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+            cat > android/key.properties <<PROPS
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          PROPS
+            echo "Release signing enabled from GitHub secrets."
+          else
+            echo "No keystore secrets found — APK will be signed with the debug key (installs fine; add secrets before store publishing)."
+          fi
+
+      - name: flutter pub get
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee -a build.log
+
+      - name: flutter analyze
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee -a build.log
+
+      - name: flutter test
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee -a build.log
+
+      - name: Build release APK (arm64-v8a only)
+        run: |
+          set -o pipefail
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --split-per-abi 2>&1 | tee -a build.log
+
+      - name: Collect APK and verify 64-bit only
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          SRC="build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          test -f "$SRC"
+          DEST="dist/alaa-studio-pro-v${{ steps.version.outputs.version }}-arm64-v8a.apk"
+          cp "$SRC" "$DEST"
+          echo "Native libraries inside the APK:"
+          unzip -l "$DEST" | grep -E 'lib/[^/]+/' | awk '{print $4}' | cut -d/ -f2 | sort -u
+          if unzip -l "$DEST" | grep -qE 'lib/(armeabi-v7a|x86|x86_64)/'; then
+            echo "::error::APK contains non-arm64 native libraries!"
+            exit 1
+          fi
+          ls -lh dist/
+          sha256sum dist/*.apk | tee dist/SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: alaa-studio-pro-v${{ steps.version.outputs.version }}-arm64-apk
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (on version tag)
+        if: success() && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<EOF
+          # Alaa Studio Pro ${{ github.ref_name }} ✨
+
+          استوديو فخم ومتكامل لتعديل ملفات **PDF** و**الفيديو** و**الصور** — 81 أداة تعمل بالكامل **بدون إنترنت**، بدون إعلانات، وملفاتك لا تخرج من جهازك.
+
+          ## التحميل
+          - **alaa-studio-pro-v${{ steps.version.outputs.version }}-arm64-v8a.apk** — لأجهزة أندرويد 64-بت (معظم الموبايلات الحديثة)
+
+          ## أبرز مميزات الإصدار 3.0
+          - 📄 PDF: تنظيف وتسطيح، تقسيم أجزاء، فردي/زوجي، إدراج ملف، مقارنة ملفين، تغطية حساسة، وضع طباعة ذكي
+          - 🎬 فيديو وصوت: بوميرانج، تطبيع صوت، إزالة صمت، تنقية تسجيل، لوحة لقطات، موجة صوتية، فلاتر سينمائية، تحويل صيغ
+          - 🖼️ صور: إخفاء حساس، تأثيرات فنية، صانع ميم، شبكة إنستجرام، علامة مائية، تحسين تلقائي، مرآة
+          - 🌗 وضع فاتح وداكن وحسب النظام، وحركات وانتقالات أنعم
+          - 🤖 مساعد ذكي داخل التطبيق يفهمك بالعربي — بدون إنترنت
+
+          المطور: 𝑨𝒍𝒂𝒂 𝑫𝒆𝒗 — تليجرام: @AR_Bou
+          EOF
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" dist/*.apk dist/SHA256SUMS.txt --clobber
+            gh release edit "${{ github.ref_name }}" --notes-file release-notes.md
+          else
+            gh release create "${{ github.ref_name }}" dist/*.apk dist/SHA256SUMS.txt \
+              --title "Alaa Studio Pro ${{ github.ref_name }}" \
+              --notes-file release-notes.md
+          fi
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Open issue with failure log
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          log = pathlib.Path("build.log")
+          tail = ""
+          if log.exists():
+              lines = log.read_text(errors="replace").splitlines()
+              tail = "\n".join(lines[-150:])
+          tail = tail[-55000:]
+          body = (
+              "CI build failed. Last ~150 lines of build.log:\n\n"
+              "```\n" + tail + "\n```\n"
+          )
+          pathlib.Path("issue-body.md").write_text(body)
+          PY
+          gh issue create \
+            --title "CI build failed — run ${{ github.run_number }}" \
+            --body-file issue-body.md || true

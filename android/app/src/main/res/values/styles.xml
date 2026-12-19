@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Native launch theme matches the in-app splash background
+         (#0B0E1A) so there is no white flash on startup. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:statusBarColor">#0B0E1A</item>
+        <item name="android:navigationBarColor">#12172B</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.NoTitleBar">
+        <item name="android:windowBackground">#0B0E1A</item>
+        <item name="android:statusBarColor">#0B0E1A</item>
+        <item name="android:navigationBarColor">#12172B</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
